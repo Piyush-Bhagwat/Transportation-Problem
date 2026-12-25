@@ -3,143 +3,110 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>TransportationProblems</title>
-
-        <!-- bootStrap -->
-
-        <link
-            href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/css/bootstrap.min.css"
-            rel="stylesheet"
-            integrity="sha384-0evHe/X+R7YkIZDRvuzKMRqM+OrBnVFBL6DOitfPri4tjfHxaWutUpFmBp4vmVor"
-            crossorigin="anonymous"
+        <title>Transportation Problem Solver</title>
+        <meta
+            name="description"
+            content="Solve transportation problems step by step with five methods, then improve the plan to the cheapest one."
         />
-        <script
-            src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
-            integrity="sha384-pprn3073KE6tl6bjs2QrFaJGz5/SUsLqktiwsUTF55Jfv3qYSDhgCecCxMW52nD2"
-            crossorigin="anonymous"
-        ></script>
-
-        <!-- fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;400;900&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;900&display=swap"
             rel="stylesheet"
         />
-
-        <!-- icons -->
-        <script
-            src="https://kit.fontawesome.com/50889841b5.js"
-            crossorigin="anonymous"
-        ></script>
-
         <link rel="stylesheet" href="Css/Style.css" />
     </head>
     <body>
-        <div id="TitleBar">
-            <div class="row titleContent">
-                <div class="col-lg-6">
-                    <h1>Transportation Problem Solver</h1>
+        <header>
+            <h1>Transportation Problem Solver</h1>
+            <p>Find the cheapest way to ship goods from sources to destinations.</p>
+        </header>
+
+        <main>
+            <section id="problem" aria-labelledby="problemTitle">
+                <h2 id="problemTitle">Your problem</h2>
+                <form id="problemForm" novalidate>
+                    <div class="toolbar">
+                        <div class="stepper">
+                            <label for="rowInp">Sources</label>
+                            <button type="button" data-size="rowInp" data-by="-1" aria-label="One source fewer">−</button>
+                            <input type="number" id="rowInp" min="1" max="12" value="3" />
+                            <button type="button" data-size="rowInp" data-by="1" aria-label="One source more">+</button>
+                        </div>
+                        <div class="stepper">
+                            <label for="colInp">Destinations</label>
+                            <button type="button" data-size="colInp" data-by="-1" aria-label="One destination fewer">−</button>
+                            <input type="number" id="colInp" min="1" max="12" value="4" />
+                            <button type="button" data-size="colInp" data-by="1" aria-label="One destination more">+</button>
+                        </div>
+                    </div>
+                    <div class="tableWrap"><table id="inputTable"></table></div>
+                    <p class="hint">
+                        White cells are the cost per unit on each route. Blue cells
+                        are how much is available or needed. You can paste straight
+                        from a spreadsheet.
+                    </p>
+                    <p id="error" role="alert"></p>
+                    <div class="actions">
+                        <button type="submit" class="primary">Solve</button>
+                        <button type="button" id="exampleBtn">Load example</button>
+                        <button type="button" id="clearBtn">Clear</button>
+                    </div>
+                </form>
+            </section>
+
+            <section id="welcome" aria-labelledby="welcomeTitle">
+                <img src="images/titleImage.webp" alt="" />
+                <h2 id="welcomeTitle">How it works</h2>
+                <p>
+                    Five methods each build a shipping plan. You'll see how they
+                    compare, then watch any of them get improved, move by move,
+                    until it's the cheapest possible.
+                </p>
+            </section>
+
+            <section id="compare" aria-labelledby="compareTitle" hidden>
+                <h2 id="compareTitle">Cheapest plan: <strong id="optimum"></strong></h2>
+                <p class="hint">What each method gets before improving. Pick one to watch it.</p>
+                <div id="methods"></div>
+            </section>
+
+            <section id="steps" aria-labelledby="stepsTitle" hidden>
+                <div class="stepsHead">
+                    <h2 id="stepsTitle"></h2>
+                    <div class="player">
+                        <button type="button" id="backBtn">Back</button>
+                        <button type="button" id="playBtn">Play</button>
+                        <button type="button" id="nextBtn">Next</button>
+                    </div>
                 </div>
-                <div class="col-lg-6">
-                    <img class="titleImg" src="images/titleImage.webp" alt="" />
+                <div class="track">
+                    <input type="range" id="scrub" min="0" value="0" aria-label="Step" />
+                    <div id="segments" aria-hidden="true"></div>
                 </div>
-            </div>
-        </div>
-        <div class="info">
-            <p>
-                Enter the size of gird. Then Hit create
-                Grid. The grid will appear on the screen, enter the values of
-                data, demand, supply. choose the method and hit Solve. You will
-                instantly get answer and scroll down for detailed steps
-            </p>
-        </div>
-
-        <div class="contentBox">
-            <div id="Input">
-                <div class="InputBox">
-                    <!--GridInput-->
-                    <h4>Grid Size:</h4>
-                    <input type="text" id="rowInp" class="gridInput" /> X
-                    <input type="text" id="colInp" class="gridInput" />
+                <div class="stepText">
+                    <div aria-live="polite">
+                        <h3 id="stepTitle"></h3>
+                        <p id="stepBody"></p>
+                    </div>
+                    <p class="total"><span id="totalLabel"></span> <strong id="stepTotal"></strong></p>
                 </div>
-
-                <div class="InputBox">
-                    <!--MethodButton-->
-                    <h4>Method:</h4>
-                    <select name="method" class="select">
-                        <option value="1">North West</option>
-                        <option value="2">Least Cost</option>
-                        <option value="3">Row Minima</option>
-                        <option value="4">Col Minima</option>
-                        <option value="5">Penulty Method</option>
-                    </select>
+                <div id="stage">
+                    <div class="tableWrap"><table id="stepTable"></table></div>
+                    <div id="map"></div>
                 </div>
+            </section>
+        </main>
 
-                <div class="InputBox">
-                    <!--AnswerBox-->
-                    <h4>Answer:</h4>
-                    <h4 id="ansText"></h4>
-                </div>
+        <footer>
+            <span>Made by Piyush Bhagwat</span>
+            <a href="https://github.com/Piyush-Bhagwat">GitHub</a>
+            <a href="https://www.linkedin.com/in/piyush-bhagwat/">LinkedIn</a>
+            <a href="https://www.instagram.com/ab_nrmal/">Instagram</a>
+            <a href="https://www.facebook.com/profile.php?id=100085488072819">Facebook</a>
+        </footer>
 
-                <div class="actionButton">
-                    <!--Buttons-->
-                    <button
-                        onclick="createGrid()"
-                        class="btn btn-outline-light"
-                    >
-                        Create Grid
-                    </button>
-
-                    <button onclick="solve()" class="btn btn-outline-light">
-                        Solve
-                    </button>
-                    <button
-                        onclick="location.reload()"
-                        class="btn btn-outline-danger"
-                    >
-                        Reset
-                    </button>
-                </div>
-            </div>
-
-            <div id="scrollDown"></div>
-
-            <div class="tableDiv">
-                <!--DataInputTable-->
-                <h3>Table:</h3>
-
-                <table class="table table-light">
-                    <tbody></tbody>
-                </table>
-            </div>
-
-            <div class="output">
-                <h2>Solution:</h2>
-                <div id="solutionDiv"></div>
-                <div id="allocationDiv"></div>
-            </div>
-        </div>
-
-        <div class="personalInfo">
-            <a
-                href="https://www.facebook.com/profile.php?id=100085488072819"
-                target="_blank"
-                ><i class="fa-brands fa-facebook"></i
-            ></a>
-            <a href="https://www.instagram.com/ab_nrmal/" target="_blank"
-                ><i class="fa-brands fa-instagram"></i
-            ></a>
-            <a href="https://github.com/Piyush-Bhagwat" target="_blank"
-                ><i class="fa-brands fa-github"></i
-            ></a>
-            <a
-                href="https://www.linkedin.com/in/piyush-bhagwat/"
-                target="_blank"
-                ><i class="fa-brands fa-linkedin"></i
-            ></a>
-        </div>
-
+        <script src="script/solver.js"></script>
         <script src="script/script.js"></script>
     </body>
 </html>

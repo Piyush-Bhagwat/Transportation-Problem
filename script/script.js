@@ -1,810 +1,484 @@
-const inpEl = document.querySelector("#Input");
-const tbodyEl = document.querySelector("tbody");
-const ansEl = document.querySelector("#solutionDiv");
-const ansTextEl = document.querySelector("#ansText");
-const allocEl = document.querySelector("#allocationDiv");
-const scrollDownEl = document.querySelector("#scrollDown");
+// Page code: reads the inputs, runs the solver, and shows the steps.
+const { METHODS, solve } = TransportSolver;
+const $ = (id) => document.getElementById(id);
 
-var row = 4;
-var col = 5;
-var rowAvil = 3;
-var colAvil = 4;
-var ans=0;
-var noOfSolve=0;
+const MAX_SIZE = 12;
+const PLAY_DELAY = 1600;
+const EXAMPLE = {
+    costs: [[19, 30, 50, 10], [70, 30, 40, 60], [40, 8, 70, 20]],
+    supply: [7, 9, 18],
+    demand: [5, 8, 7, 14],
+};
 
-var MAX_NUM = 1000;
-var MIN_NUM = -1000;
+let rows = 3;
+let cols = 4;
+let results = []; // one solved result per method
+let current = null; // the result being played
+let frames = []; // everything the player can show for it
+let frame = 0;
+let timer = null;
 
-// var inpBox = `<input type="text" name>`;
-var method = 5;
-// Data Variables
+// ------------------------------- Input grid -------------------------------
 
-var data = [];
+const inputId = (r, c) => `cell-${r}-${c}`; // r === rows is demand, c === cols is supply
 
-var supply = [];
-var demand = [];
-var allocationVec = [];
-
-var sPenalty =[];
-var dPenalty =[];
-
-var copySupply = supply;
-var copyDemand = demand;
-
-
-
-function min(a, b){
-    if(a<b){
-        return a;
-    }
-    else if(a>b){
-        return b;
-    }
-    return a;
+function inputLabel(r, c) {
+    if (r === rows) return `Demand of D${c + 1}`;
+    if (c === cols) return `Supply of S${r + 1}`;
+    return `Cost from S${r + 1} to D${c + 1}`;
 }
 
-function max(a, b){
-    if(a<b){
-        return b;
-    }
-    else if(a>b){
-        return a;
-    }
-    return a;
-}
-
-// getting the Inputs--------------------------------------------------------------------------------------------------------
-
-function initalizeData() { //initializes the data arrays with 0
-    for (i = 0; i < row - 1; i++) {
-        data[i] = [];
-        for (j = 0; j < col - 1; j++) {
-            data[i][j] = 0;
-        }
-    }
-
-    for (i = 0; i < row - 1; i++) {
-        supply[i] = 0;
-    }
-
-    for (i = 0; i < col - 1; i++) {
-        demand[i] = 0;
-    }
-
-    // alert(data);
-    delete i;
-    delete j;
-}
-
-function update() { //updates the arrays with right values
-    method = document.querySelector("select").value;
-    for (i = 0; i < row - 1; i++) {
-        data[i] = [];
-        for (j = 0; j < col - 1; j++) {
-            x = getVal(i + 1, j + 1);
-            data[i][j] = x;
-        }
-    }
-
-    for (i = 0; i < row - 1; i++) {
-        x = getVal("s", i + 1);
-        supply[i] = x;
-    }
-
-    for (i = 0; i < col - 1; i++) {
-        x = getVal("d", i + 1);
-        demand[i] = x;
-    }
-
-
-}
-
-function getVal(r, c) {//get values fromt the input boxes
-    n = "" + r + c;
-    x = document.getElementById(n);
-    return parseInt(x.value);
-}
-
-function inpBox(name) { //maeks an input bo with proper ID
-    return `<input type="text" id=${name}>`;
-}
-
-function createGrid() {
-    tbodyEl.innerHTML = "";
-    row = parseInt(document.getElementById("rowInp").value) + 1;
-    col = parseInt(document.getElementById("colInp").value) + 1;
-
-    rowAvil = row-1;
-    colAvil = col-1;
-    
-    initalizeData();
-
-    for (j = 1; j <= row; j++) {
-        if (j == 1) {
-            addTitleRow(tbodyEl, col);
-        }
-        if (j == row) {
-            lastRow(tbodyEl, col);
-            break;
-        }
-
-        addRow(tbodyEl, col, j);
-    }
-
-    delete j;
-}
-
-function addTitleRow(el, c) {
-    let toAdd = "";
-    toAdd += `<tr>`;
-    for (i = 1; i <= c; i++) {
-        if (i == 1) {
-            toAdd += addCol("", "d", "dataHead");
-        }
-        if (i == c) {
-            toAdd += addCol("S", "h", "dataHead");
-            break;
-        }
-
-        toAdd += addCol("D" + i, "h", "dataHead");
-    }
-    toAdd += `</tr>`;
-
-    el.innerHTML += toAdd;
-    delete i;
-    return;
-}
-
-function addRow(el, c, idx) {
-    let toAdd = "";
-    toAdd += `<tr>`;
-    for (i = 1; i <= c; i++) {
-        if (i == 1) {
-            toAdd += addCol("S" + idx, "h", "dataHead");
-        }
-        if (i == c) {
-            toAdd += addCol(inpBox("s" + idx), "d", "dataSupply");
-            break;
-        }
-
-        toAdd += addCol(inpBox("" + idx + i), "d", "dataBody");
-    }
-    toAdd += `</tr>`;
-
-    el.innerHTML += toAdd;
-    delete i;
-    return;
-}
-
-function lastRow(el, c) {
-    let toAdd = "";
-
-    toAdd += `<tr>`;
-    for (i = 1; i <= c; i++) {
-        if (i == 1) {
-            toAdd += addCol("D", "h", "dataHead");
-        }
-        if (i == c) {
-            toAdd += addCol("", "h", "dataHead");
-            break;
-        }
-
-        toAdd += addCol(inpBox("d" + i), "d", "dataDemand");
-    }
-    toAdd += `</tr>`;
-
-    el.innerHTML += toAdd;
-    delete i;
-    return;
-}
-
-function addCol(matter, head, cls) {
-    return `<t${head} class='${cls}'>${matter}</t${head}>`;
-}
-
-function display() {
-    toAdd = "";
-
-    toAdd += `<table class="table table-light">`;
-    for (j = 1; j <= row; j++) {
-        if (j == 1) {
-            toAdd += `<tr>`;
-            for (i = 1; i <= col; i++) {
-                if (i == 1) {
-                    toAdd += addCol("", "d", "dataHead");
-                }
-                if (i == col) {
-                    toAdd += addCol("S", "h", "dataHead");
-                    break;
-                }
-
-                toAdd += addCol("D" + i, "h", "dataHead");
-            }
-            toAdd += `</tr>`;
-        }
-
-        if (j == row) {
-            toAdd += `<tr>`;
-            for (i = 1; i <= col; i++) {
-                if (i == 1) {
-                    toAdd += addCol("D", "h", "dataHead");
-                }
-                if (i == col) {
-                    toAdd += addCol("", "h", "dataHead");
-                    break;
-                }
-                if(demand[i-1]==-1){
-                    toAdd += addCol('X', 'd',"dataCrossed");
-                    continue;
-                }
-                toAdd += addCol(demand[i - 1], "d", "dataDemand");
-            }
-            toAdd += `</tr>`;
-            break;
-        }
-
-        toAdd += `<tr>`;
-        for (i = 1; i <= col; i++) {
-            if (i == 1) {
-                toAdd += addCol("S" + j, "h", "dataHead");
-            }
-            if (i == col) {
-                if(supply[j-1]==-1){
-                    toAdd += addCol('X', 'd',"dataCrossed");
-                    continue;
-                }
-                toAdd += addCol(supply[j - 1], "d", "dataSupply");
-                break;
-            }
-
-            if(data[j-1][i-1]==-1){
-                toAdd += addCol('X', 'd',"dataCrossed");
+function drawInputs(values) {
+    let html = `<thead><tr><td class="blank"></td>`;
+    for (let c = 0; c < cols; c++) html += `<th scope="col">D${c + 1}</th>`;
+    html += `<th scope="col">Supply</th></tr></thead><tbody>`;
+    for (let r = 0; r <= rows; r++) {
+        html += `<tr><th scope="row">${r === rows ? "Demand" : "S" + (r + 1)}</th>`;
+        for (let c = 0; c <= cols; c++) {
+            if (r === rows && c === cols) {
+                html += `<td class="blank"></td>`;
                 continue;
             }
-
-            toAdd += addCol(data[j - 1][i - 1], "d", "dataBody");
+            const edge = r === rows || c === cols ? "edge" : "";
+            html += `<td class="${edge}"><input type="text" inputmode="decimal" autocomplete="off"
+                id="${inputId(r, c)}" aria-label="${inputLabel(r, c)}" /></td>`;
         }
-        toAdd += `</tr>`;
+        html += "</tr>";
     }
-
-    toAdd += "</table>";
-    ansEl.innerHTML += toAdd;
-
-    delete i;
-    delete j;
+    $("inputTable").innerHTML = html + "</tbody>";
+    eachInput((input, r, c) => (input.value = values(r, c) ?? ""));
 }
 
-// Logics--------------------------------------------------------------------------------------------------------------------
-
-function getSupply(pos){
-    return parseInt(supply[pos]);
-}
-
-function setSupply(pos, valToSub){
-    supply[pos]  -= valToSub;
-}
-
-function getDemand(pos){
-    return parseInt(demand[pos]);
-}
-
-function setDemand(pos, valToSub){
-    demand[pos] -= valToSub;
-}
-
-function getAllocations(r,c){ //get the allocation the pirticular cell
-    return min(getSupply(r), getDemand(c));
-}
-
-function getRemaint(r, c){
-    return max(getSupply(r), getDemand(c));
-}
-
-function reset(){
-    ansEl.innerHTML = '';
-    allocEl.innerHTML = '';
-    ansTextEl.innerHTML = '';
-    scrollDownEl.innerHTML = '';
-    ans=0;
-    row = parseInt(document.getElementById("rowInp").value) + 1;
-    col = parseInt(document.getElementById("colInp").value) + 1;
-    rowAvil = row-1;
-    colAvil = col-1;
-    
-    supply=[];
-    demand=[];
-    allocationVec = [];  
-    update();
-}
-
-function solve(){
-    
-    reset();
-    supplyDemandAdjust();
-    display();
-
-    if(method==1){
-        NorthWestMethod();
+function eachInput(fn) {
+    for (let r = 0; r <= rows; r++) {
+        for (let c = 0; c <= cols; c++) {
+            if (r === rows && c === cols) continue;
+            fn($(inputId(r, c)), r, c);
+        }
     }
-    else if(method==2){
-        leastCostMethod();
-    }
-    else if(method==3){
-        rowMinima();
-    }
-    else if(method==4){
-        columnMinima();
-    }
-    else if(method==5){
-        VAB();
-    }
-    
-    showAnswer();
 }
 
-function supplyDemandAdjust(){
-    let sup=0;
-    let dem = 0;
-
-    for(i=0; i<row-1; i++){
-        sup += parseInt(supply[i]);
-    }
-    for(i=0; i<col-1; i++){
-        dem += parseInt(demand[i]);
-    }
-
-    if(sup == dem){
-        ansEl.innerHTML += `<h4>This Problem is Balanced(${dem})</h4>`;
+// Changes the grid size and keeps what was already typed.
+function resize() {
+    const newRows = Number($("rowInp").value);
+    const newCols = Number($("colInp").value);
+    const valid = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_SIZE;
+    if (!valid(newRows) || !valid(newCols)) {
+        showError(`Use a whole number from 1 to ${MAX_SIZE} for the grid size.`);
         return;
     }
+    const costs = {};
+    const supply = [];
+    const demand = [];
+    eachInput((input, r, c) => {
+        if (r === rows) demand[c] = input.value;
+        else if (c === cols) supply[r] = input.value;
+        else costs[`${r},${c}`] = input.value;
+    });
+    rows = newRows;
+    cols = newCols;
+    drawInputs((r, c) => {
+        if (r === rows) return demand[c];
+        if (c === cols) return supply[r];
+        return costs[`${r},${c}`];
+    });
+    problemChanged();
+}
 
-    if(dem<sup){
-        toAdd = sup - dem;
-        for(i=0; i<row; i++){       
-            if(i == row-1){
-                demand.push(toAdd);
-                continue;
+function loadExample() {
+    rows = EXAMPLE.supply.length;
+    cols = EXAMPLE.demand.length;
+    $("rowInp").value = rows;
+    $("colInp").value = cols;
+    drawInputs((r, c) => {
+        if (r === rows) return EXAMPLE.demand[c];
+        if (c === cols) return EXAMPLE.supply[r];
+        return EXAMPLE.costs[r][c];
+    });
+    problemChanged();
+}
+
+function showError(text) {
+    $("error").textContent = text;
+}
+
+// Old answers must not sit next to new numbers.
+function problemChanged() {
+    showError("");
+    showResults(false);
+}
+
+function showResults(visible) {
+    if (!visible) stop();
+    $("welcome").hidden = visible;
+    $("compare").hidden = !visible;
+    $("steps").hidden = !visible;
+}
+
+// Fills cells from a copied spreadsheet block, starting at the focused cell.
+function pasteBlock(event) {
+    const text = event.clipboardData.getData("text").replace(/\r/g, "").replace(/\n$/, "");
+    if (!/[\t\n]/.test(text)) return;
+    event.preventDefault();
+    const [, startRow, startCol] = event.target.id.split("-").map(Number);
+    text.split("\n").forEach((line, i) => {
+        line.split("\t").forEach((value, j) => {
+            const input = $(inputId(startRow + i, startCol + j));
+            if (!input) return;
+            input.value = value.trim();
+            input.removeAttribute("aria-invalid");
+        });
+    });
+    problemChanged();
+}
+
+function readProblem() {
+    const costs = Array.from({ length: rows }, () => []);
+    const supply = [];
+    const demand = [];
+    const bad = [];
+    eachInput((input, r, c) => {
+        const text = input.value.trim();
+        const value = Number(text);
+        const isAmount = r === rows || c === cols;
+        const ok = text !== "" && Number.isFinite(value) && !(isAmount && value < 0);
+        input.setAttribute("aria-invalid", String(!ok));
+        if (!ok) bad.push([input, inputLabel(r, c), text, isAmount]);
+        if (r === rows) demand[c] = value;
+        else if (c === cols) supply[r] = value;
+        else costs[r][c] = value;
+    });
+    if (bad.length) {
+        const [input, label, text, isAmount] = bad[0];
+        const more = bad.length > 1 ? ` ${bad.length} cells need fixing.` : "";
+        const problem = text === "" ? "is empty" : `must be a number${isAmount ? ", 0 or more" : ""}`;
+        showError(`${label} ${problem}.${more}`);
+        input.focus();
+        return null;
+    }
+    if (![...supply].some((x) => x > 0) || !demand.some((x) => x > 0)) {
+        showError("Add some supply and some demand to solve.");
+        return null;
+    }
+    return { costs, supply, demand };
+}
+
+// ------------------------------- Comparison -------------------------------
+
+function solveAll(event) {
+    event.preventDefault();
+    showError("");
+    const problem = readProblem();
+    if (!problem) {
+        showResults(false);
+        return;
+    }
+    results = METHODS.map((m) => ({
+        ...m,
+        ...solve(problem.costs, problem.supply, problem.demand, m.id),
+    }));
+    const optimum = results[0].best.total;
+    $("optimum").textContent = show(optimum);
+    // Bars start at zero, so they only make sense when no cost is negative.
+    const highest = Math.max(...results.map((m) => m.start.total));
+    const bars = optimum >= 0 && highest > 0;
+    $("methods").innerHTML = results
+        .map((m) => {
+            const extra = tidy(m.start.total - optimum);
+            const width = (x) => `style="width:${(100 * x) / highest}%"`;
+            const bar = `<span class="bar"><i ${width(optimum)}></i><i class="extra" ${width(extra)}></i></span>`;
+            return `<button type="button" class="method" data-id="${m.id}">
+                <span class="name">${m.name}</span>
+                <strong>${show(m.start.total)}</strong>
+                ${bars ? bar : ""}
+                <small>${extra ? `${show(extra)} more than the cheapest` : "Already the cheapest"}</small>
+            </button>`;
+        })
+        .join("");
+    showResults(true);
+    // Open the method that gets closest on its own.
+    const closest = results.reduce((a, b) => (b.start.total <= a.start.total ? b : a));
+    selectMethod(closest.id);
+    if (matchMedia("(max-width: 900px)").matches) {
+        $("compare").scrollIntoView({ block: "start" });
+    }
+}
+
+
+function selectMethod(id) {
+    stop();
+    current = results.find((m) => m.id === id);
+    document.querySelectorAll(".method").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.id === id));
+    });
+    frames = [{ type: "start" }, ...current.start.steps, ...current.best.steps];
+    $("stepsTitle").textContent = `${current.name}, step by step`;
+    $("scrub").max = frames.length - 1;
+    $("scrub").style.setProperty("--thumb", `${100 / frames.length}%`);
+    $("segments").innerHTML = frames.map((f) => `<i class="${f.type}"></i>`).join("");
+    $("stage").classList.toggle("wide", current.problem.demand.length > 5);
+    goTo(0);
+}
+
+// ------------------------------ Step player ------------------------------
+
+const tidy = (x) => Math.round(x * 1e6) / 1e6;
+const show = (x) => tidy(x).toLocaleString("en-US", { maximumFractionDigits: 6 });
+const units = (x) => `${show(x)} ${x === 1 ? "unit" : "units"}`;
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+const isDummyRow = (r) => current.problem.dummy === "row" && r === current.problem.supply.length - 1;
+const isDummyCol = (c) => current.problem.dummy === "column" && c === current.problem.demand.length - 1;
+const rowName = (r) => (isDummyRow(r) ? "Dummy" : `S${r + 1}`);
+const colName = (c) => (isDummyCol(c) ? "Dummy" : `D${c + 1}`);
+const rowPhrase = (r) => (isDummyRow(r) ? "the dummy row" : `row ${rowName(r)}`);
+const colPhrase = (c) => (isDummyCol(c) ? "the dummy column" : `column ${colName(c)}`);
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
+function startText() {
+    const { dummy, totalSupply, totalDemand } = current.problem;
+    if (dummy === "column") {
+        return ["Balance the problem", `Supply (${show(totalSupply)}) is more than demand (${show(totalDemand)}), so a dummy destination with zero cost takes the extra ${show(totalSupply - totalDemand)}.`];
+    }
+    if (dummy === "row") {
+        return ["Balance the problem", `Demand (${show(totalDemand)}) is more than supply (${show(totalSupply)}), so a dummy source with zero cost covers the missing ${show(totalDemand - totalSupply)}.`];
+    }
+    return ["Starting table", `Supply and demand are both ${show(totalSupply)}, so the problem is already balanced.`];
+}
+
+function reasonText(step) {
+    const [r, c] = step.cell;
+    if (current.method === "northWest") return "This is the top-left route still open.";
+    if (current.method === "leastCost") return "This is the cheapest route still open.";
+    if (current.method === "rowMinima") return `This is the cheapest open route in ${rowPhrase(r)}.`;
+    if (current.method === "columnMinima") return `This is the cheapest open route in ${colPhrase(c)}.`;
+    if (!step.penalties) return "Only one row or column is left, so take its cheapest route.";
+    const { side, index, value } = step.penalties;
+    const line = capital(side === "row" ? rowPhrase(index) : colPhrase(index));
+    return `${line} has the biggest penalty (${show(value)}), so use its cheapest route.`;
+}
+
+function allocateText(step) {
+    const [r, c] = step.cell;
+    const cost = current.problem.costs[r][c];
+    let move = `Send ${units(step.amount)} from ${rowName(r)} to ${colName(c)} at ${show(cost)} each, adding ${show(step.amount * cost)}.`;
+    if (isDummyCol(c)) move = `${rowName(r)} keeps ${units(step.amount)} it doesn't need to ship.`;
+    if (isDummyRow(r)) move = `${colName(c)} goes short by ${units(step.amount)}.`;
+    return `${reasonText(step)} ${move}`;
+}
+
+function improveText(step) {
+    const [r, c] = step.enter;
+    const route = `${rowName(r)} to ${colName(c)}`;
+    if (step.amount === 0) {
+        return `${route} would save ${show(step.saving)} per unit, but nothing can move around this loop yet. Marking the route as used opens up the next improvement.`;
+    }
+    return `Using ${route} saves ${show(step.saving)} per unit. Move ${units(step.amount)} around the marked loop, and the cost drops from ${show(step.before)} to ${show(step.total)}.`;
+}
+
+function frameText(step) {
+    if (step.type === "start") return startText();
+    if (step.type === "allocate") return [`Build the plan: move ${frame} of ${current.start.steps.length}`, allocateText(step)];
+    if (step.type === "improve") return [`Improve the plan: round ${frame - current.start.steps.length}`, improveText(step)];
+    const text = `No unused route would lower the cost, so ${show(step.total)} is the cheapest possible.`;
+    return ["Cheapest plan found", current.best.steps.length === 1
+        ? `${text} ${current.name} got there without any improving.`
+        : `${text} ${current.name} started at ${show(current.start.total)}.`];
+}
+
+function goTo(index) {
+    frame = Math.max(0, Math.min(index, frames.length - 1));
+    const step = frames[frame];
+    const [title, body] = frameText(step);
+    $("stepTitle").textContent = title;
+    $("stepBody").textContent = body;
+    const building = frame < current.start.steps.length;
+    $("totalLabel").textContent = building ? "Cost so far:" : "Plan cost:";
+    $("stepTotal").textContent = show(step.total ?? 0);
+    $("scrub").value = frame;
+    $("scrub").setAttribute("aria-valuetext", `${frame + 1} of ${frames.length}: ${title}`);
+    [...$("segments").children].forEach((s, i) => {
+        s.classList.toggle("done", i <= frame);
+        s.classList.toggle("now", i === frame);
+    });
+    $("backBtn").disabled = frame === 0;
+    $("nextBtn").disabled = frame === frames.length - 1;
+    drawStep(step);
+    drawMap(step);
+}
+
+function drawStep(step) {
+    const { costs, supply, demand } = current.problem;
+    const improving = step.type === "improve" || step.type === "optimal";
+    const supplyLeft = step.supplyLeft || supply;
+    const demandLeft = step.demandLeft || demand;
+    const pen = step.penalties;
+    const penaltyMethod = current.method === "penalty" && !improving;
+
+    const head = (name) => `<th scope="col">${name}</th>`;
+    let html = `<thead><tr><td class="blank"></td>` + demand.map((_, c) => head(colName(c))).join("");
+    html += improving ? head("u") : head("Supply left");
+    if (penaltyMethod) html += head("Penalty");
+    html += "</tr></thead><tbody>";
+
+    const penaltyCell = (side, index) => {
+        const value = pen ? pen[side === "row" ? "rows" : "cols"][index] : null;
+        const picked = pen && pen.side === side && pen.index === index;
+        return `<td class="edge ${picked ? "picked" : ""}">${value === null ? "" : show(value)}</td>`;
+    };
+
+    costs.forEach((line, r) => {
+        html += `<tr><th scope="row">${rowName(r)}</th>`;
+        line.forEach((cost, c) => {
+            const amount = step.plan ? step.plan[r][c] : 0;
+            const classes = [];
+            let badge = "";
+            if (amount > 0) classes.push("used");
+            if (step.type === "allocate") {
+                if (same(step.cell, [r, c])) classes.push("active");
+                else if (!amount && (!supplyLeft[r] || !demandLeft[c])) classes.push("closed");
             }
-            data[i][col-1] = 0;
-        }
-        
-        col+=1;
-        // cout<<"The demand("<<demand<<") < Supply("<<supply<<") so we have added a dummy column. To adjust Demand by "<<toAdd<<endl;
-        ansEl.innerHTML += `<h5>The demand(${dem}) < Supply(${sup}) so We have added a dummy column. To adjust Demand by ${toAdd}</h5>`;
-    }
-    else if(sup<dem){
-        toAdd = dem - sup;
-
-        data.push([]);
-        row++;
-
-        for(i=0; i<col; i++){
-            if(i == col-1){
-                supply.push(toAdd);
-                continue;
-            }
-            data[row-2][i] = 0;
-        }
-
-        // cout<<"The Supply("<<supply<<") < Demand("<<demand<<") so we have added a dummy row. To adjust supply by "<<toAdd<<endl;
-        ansEl.innerHTML += `<h5>The demand(${dem}) > Supply(${sup}) so We have added a dummy Row. To adjust Supply by ${toAdd}</h5>`;
-    }
-
-    delete i;
-}
-
-function deleteCol(c){
-    for(i=0; i<row-1; i++){
-        data[i][c]=-1;
-   }
-   demand[c]=-1;
-   delete i;
-}
-
-function deleteRow(r){
-    for( i=0; i<col-1; i++){
-        data[r][i]=-1;
-    }
-    supply[r]=-1;
-    delete i;
-    delete r;
-}
-
-function operation(r, c){ //Main operation on indivual Cells
-    Allocation = getAllocations(r, c);
-    ans += (Allocation * data[r][c]);
-
-    setDemand(c, Allocation);
-    setSupply(r, Allocation);
-
-    if(getSupply(r) == 0){
-        rowAvil--;
-        deleteRow(r);
-    }
-    if(getDemand(c) == 0){
-        colAvil--;
-        deleteCol(c);
-    }
-
-    pos = [r, c];
-    
-    allocationVec.push([pos, Allocation]);
-}
-
-//  ---------------------North West Corner Cell------------------------------------------------------
-function getNWC(){ //get the northWestCorner cell
-    pr = [-1, -1];
-    for(i=0; i<(row-1); i++){
-        for(j=0; j<(col-1); j++){
-            if(data[i][j] != -1){
-                pr[0]=i;
-                pr[1]=j;
-                return pr;
-            }
-        }
-    }
-    delete i;
-    delete j;
-    return pr;
-}
-
-function NorthWestMethod(){ //Repeat the Opration in NWM method
-    while(true){
-        NWC = getNWC();
-        r = NWC[0];
-        c = NWC[1]; 
-        operation(r, c);
-        display();
-        if(r==(row-2) && c==(col-2)) break;
-    }
-}
-
-// ---------------------------------------------Least Cost Method ---------------------------------------------
-
-function isFinished(){ //Returns true if the problem is solved 
-    for(i=0; i<row-1; i++){
-        for(j=0; j<col-1; j++){
-            if(data[i][j] != -1) return false;
-        }
-    }
-
-    delete i;
-    delete j;
-    return true;
-}
-
-function LCMCell(){
-    minVal = 100000;
-    prevAlloc=0;
-    prevRemai=0;
-    r=0, c=0;
-    coordinates=[];
-
-    for(i=0; i<row-1; i++){
-        for(j=0; j<col-1; j++){
-            if(data[i][j]==-1) continue;
-
-            if(data[i][j] < minVal){
-                r=i; c=j;
-                minVal = data[i][j];
-                prevAlloc = getAllocations(i, j);
-                prevRemai = getRemaint(i, j);
-            }
-            else if(data[i][j] == minVal){
-                if(prevAlloc < getAllocations(i, j)){
-                    r=i; c=j;
-                    minVal = data[i][j];
-                    prevAlloc = getAllocations(i, j); 
-                    prevRemai = getRemaint(i, j);
-                }
-                else if (prevAlloc == getAllocations(i, j)){
-                    if(getRemaint(i, j)<prevRemai){
-                        r=i; c=j;
-                        minVal = data[i][j];
-                        prevAlloc = getAllocations(i, j); 
-                        prevRemai = getRemaint(i, j);
-                    }
-                }
-            }
-        }
-    }
-
-    coordinates[0]=r;
-    coordinates[1]=c;
-    delete i;
-    delete j;
-    return coordinates;
-}
-
-function leastCostMethod(){
-    while(!isFinished()){
-        pos = LCMCell();
-        r = pos[0]; 
-        c= pos[1];
-        operation(r, c);
-        display();
-    }
-}
-
-// ---------------------Minima--------------------------------------
-
-function getColMinima(c){ //return the pos of the least element in the column
-    minVal = 10000;
-    r = 0;
-    prevAlloc=0;
-    preRemain=0;
-    for(i=0; i<row-1; i++){
-        if(data[i][c] == -1) continue;
-
-        if(data[i][c]<minVal){
-            minVal = data[i][c];
-            prevAlloc = getAllocations(i, c);
-            preRemain = getRemaint(i, c);
-            r = i;
-        }   
-        else if(data[i][c]==minVal){ // select the max Allocations
-            if(getAllocations(i, c) > prevAlloc){
-                minVal = data[i][c];
-                prevAlloc = getAllocations(i, c);
-                preRemain = getRemaint(i, c);
-                r = i;
-            }
-            else if(getAllocations(i, c)==prevAlloc){ // if allocations are same select with less remainder
-                if(getRemaint(i, c) < preRemain){
-                    minVal = data[i][c];
-                    prevAlloc = getAllocations(i, c);
-                    preRemain = getRemaint(i, c);
-                    r = i;
-                }
-            }
-        }
-    }
-
-    delete i;
-    return r;
-}
-
-function getRowMinima(r){// return the pos of the least element ii the row
-    minVal = 100000;
-    c = 0;
-    prevAlloc=0;
-    preRemain=0;
-
-    for(i=0; i<col-1; i++){
-        if(data[r][i] == -1) continue;
-
-        if(data[r][i]<minVal){
-            minVal = data[r][i];
-            prevAlloc = getAllocations(r, i);
-            preRemain = getRemaint(r, i);
-            c = i;
-        }   
-        else if(data[r][i]==minVal){ 
-            if(getAllocations(r, i) > prevAlloc){// select the max Allocations
-                minVal = data[r][i];
-                prevAlloc = getAllocations(r, i);
-                preRemain = getRemaint(r, i);
-                c = i;
-            }
-            else if(getAllocations(r, i)==prevAlloc){ // if allocations are same select with less remainder
-                if(getRemaint(r, i) < preRemain){
-                    minVal = data[r][i];
-                    prevAlloc = getAllocations(r, i);
-                    preRemain = getRemaint(r, i);
-                    c = i;
+            if (step.type === "improve") {
+                const at = step.loop.findIndex((cell) => same(cell, [r, c]));
+                if (at >= 0) {
+                    classes.push(at % 2 ? "minus" : "plus");
+                    badge = `<span class="badge">${at % 2 ? "−" : "+"}${show(step.amount)}</span>`;
                 }
             }
-        }
+            html += `<td class="${classes.join(" ")}"><span class="cost">${show(cost)}</span>
+                <span class="amount">${amount > 0 ? show(amount) : ""}</span>${badge}</td>`;
+        });
+        html += `<td class="edge">${show(improving ? step.u[r] : supplyLeft[r])}</td>`;
+        if (penaltyMethod) html += penaltyCell("row", r);
+        html += "</tr>";
+    });
+
+    html += `<tr><th scope="row">${improving ? "v" : "Demand left"}</th>`;
+    html += demand.map((_, c) => `<td class="edge">${show(improving ? step.v[c] : demandLeft[c])}</td>`).join("");
+    html += `<td class="blank"></td>${penaltyMethod ? `<td class="blank"></td>` : ""}</tr>`;
+    if (penaltyMethod) {
+        html += `<tr><th scope="row">Penalty</th>${demand.map((_, c) => penaltyCell("column", c)).join("")}<td class="blank"></td><td class="blank"></td></tr>`;
     }
-
-    delete i;
-    return c;
-} 
-
-function columnMinima(){
-    for(let i=0; i<col-1; i++){
-        while(demand[i] != -1){
-            console.log("fuck");
-            r = getColMinima(i);
-            operation(r, i);
-            display();
-        }
-    }
-
-}   
-
-function rowMinima(){
-    for(let i=0; i<row-1; i++){
-        while(supply[i] != -1){
-            c = getRowMinima(i);
-            r = i;
-            operation(r, c);
-            display();
-        }
-    } 
+    $("stepTable").innerHTML = html + "</tbody>";
 }
 
-// --------------------------Penaulty------------------------------------
+// Sources on the left, destinations on the right, thicker lines for more units.
+// Only the routes that change in this step get a number, to keep it readable.
+function drawMap(step) {
+    const { supply, demand } = current.problem;
+    const WIDTH = 460;
+    const GAP = 68;
+    const NODE = { w: 88, h: 46 };
+    const height = Math.max(supply.length, demand.length) * GAP;
+    const yOf = (i, count) => height / 2 + (i - (count - 1) / 2) * GAP;
+    const biggest = Math.max(...supply, ...demand);
+    const showIdle = supply.length * demand.length <= 30; // more becomes a web
+    const lines = { idle: "", used: "", changed: "" };
+    let labels = "";
 
-function allSameCol(c, val){ //Returns true if the Column have all same values
-    for(let i=0; i<row-1; i++){
-        if(data[i][c] == -1) continue;
-        if(data[i][c] != val) return false;
-    }
-    return true;
-}   
+    supply.forEach((_, r) => demand.forEach((_, c) => {
+        const amount = step.plan ? step.plan[r][c] : 0;
+        const at = step.type === "improve" ? step.loop.findIndex((x) => same(x, [r, c])) : -1;
+        const active = step.type === "allocate" && same(step.cell, [r, c]);
+        let kind = amount > 0 ? "used" : "idle";
+        if (active) kind = "active";
+        if (at >= 0) kind = at % 2 ? "minus" : "plus";
+        if (kind === "idle" && !showIdle) return;
 
-function allSameRow(r, val){//Return true if row have all same values
-    for(let i=0; i<col-1; i++){
-        if(data[r][i] == -1) continue;
-        if(data[r][i] != val) return false;
-    }
-    return true;
+        const [x1, y1] = [NODE.w, yOf(r, supply.length)];
+        const [x2, y2] = [WIDTH - NODE.w, yOf(c, demand.length)];
+        const thickness = amount > 0 ? 2 + (10 * amount) / biggest : kind === "idle" ? 1 : 2;
+        const line = `<line class="route ${kind}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${thickness}" />`;
+        if (kind === "idle" || kind === "used") {
+            lines[kind] += line;
+            return;
+        }
+        lines.changed += line;
+        const text = active ? show(amount) : `${at % 2 ? "−" : "+"}${show(step.amount)}`;
+        const t = kind === "minus" ? 0.7 : 0.3;
+        const w = 16 + text.length * 9;
+        labels += `<g class="routeLabel ${kind}" transform="translate(${x1 + (x2 - x1) * t} ${y1 + (y2 - y1) * t})">
+            <rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" /><text dy="5">${text}</text></g>`;
+    }));
+
+    const node = (x, y, name, detail, dummy, done) =>
+        `<g class="node ${dummy ? "dummy" : ""} ${done ? "done" : ""}" transform="translate(${x} ${y - NODE.h / 2})">
+            <rect width="${NODE.w}" height="${NODE.h}" rx="8" />
+            <text class="nodeName" x="${NODE.w / 2}" y="20">${name}</text>
+            <text class="nodeDetail" x="${NODE.w / 2}" y="37">${detail}</text></g>`;
+    const detail = (list, i, all, word) => (list ? `${show(list[i])} left` : `${word} ${show(all[i])}`);
+    const nodes =
+        supply.map((_, r) => node(1, yOf(r, supply.length), rowName(r), detail(step.supplyLeft, r, supply, "has"), isDummyRow(r), step.supplyLeft?.[r] === 0)).join("") +
+        demand.map((_, c) => node(WIDTH - NODE.w - 1, yOf(c, demand.length), colName(c), detail(step.demandLeft, c, demand, "needs"), isDummyCol(c), step.demandLeft?.[c] === 0)).join("");
+
+    $("map").innerHTML = `<svg viewBox="0 0 ${WIDTH} ${height}" role="img" aria-label="Map of the routes used in this step. The table shows the same plan.">
+        ${lines.idle}${lines.used}${lines.changed}${nodes}${labels}</svg>`;
 }
 
-function supplyPenalty(r){ //fills up the supply penalty
-    if(supply[r] == -1){
-        sPenalty.push(-1);
+function stop() {
+    clearInterval(timer);
+    timer = null;
+    $("playBtn").textContent = "Play";
+}
+
+function togglePlay() {
+    if (timer) {
+        stop();
         return;
     }
-
-    let min1= MAX_NUM;
-    let min2=MAX_NUM;
-    for(i=0; i<col-1; i++){
-        if(data[r][i] == -1){
-            continue;
-        }
-        if(data[r][i]<min1){
-            min1=data[r][i];
-        }
-    }
-
-    if(allSameRow(r, min1)){
-        sPenalty.push(0);
-        return;
-    }
-
-    for(let i=0; i<col-1; i++){
-        if(data[r][i] == -1){
-            continue;
-        }
-        if(min1<data[r][i] && data[r][i]<min2 && !(min1 == data[r][i])){
-            min2 = data[r][i];
-        }
-    }
-    sPenalty.push(min2-min1);
-} 
-
-function demandPenalty(c){ //fills up the demand penulty
-    if(demand[c] == -1){
-        dPenalty.push(-1);
-        return;
-    }
-    let min1= MAX_NUM, min2=MAX_NUM;
-    for(i=0; i<row-1; i++){
-        if(data[i][c] == -1) continue;
-        if(data[i][c]<min1){
-            min1=data[i][c];
-        }
-    }
-
-    if(allSameCol(c, min1)){
-        dPenalty.push(0);
-        return;
-    }
-
-    for(let i=0; i<row-1; i++){
-        if(data[i][c] == -1) continue;
-        if(min1<data[i][c] && data[i][c]<min2 && !(min1 == data[i][c])){
-            min2 = data[i][c];
-        }
-    }
-    dPenalty.push(min2-min1);
+    goTo(frame === frames.length - 1 ? 0 : frame + 1);
+    $("playBtn").textContent = "Pause";
+    timer = setInterval(() => {
+        goTo(frame + 1);
+        if (frame === frames.length - 1) stop();
+    }, PLAY_DELAY);
 }
 
-function getPenalty(){ // returns the maxPenulty
-    maxPen = MIN_NUM;
-    prevAlloc=0;
-    curAllo=0;
-
-    val=0;
-    wt='';
-    toAdd='';
-    toAdd += "<h4>supply: ";
-    for(let i=0; i<row-1; i++){
-        curAllo = getAllocations(getRowMinima(i), i);
-        supplyPenalty(i);
-        if(sPenalty[i] == -1){
-            toAdd += "X ";
-        }
-        else toAdd += `${sPenalty[i]} `;
-
-        if(sPenalty[i]>maxPen){
-            maxPen = sPenalty[i];
-            prevAlloc = curAllo;
-            val = i; wt = 's';
-        }
-        else if(sPenalty[i] == maxPen){
-            if(curAllo > prevAlloc){
-                maxPen = sPenalty[i];
-                prevAlloc = curAllo;
-                val = i; wt = 's';
-            }
-        }
-    }
-    toAdd += "</h4>";
-
-    toAdd += "<h4>Demand: ";
-    for(let i=0; i<col-1; i++){
-        curAllo = getAllocations(i, getColMinima(i));
-        demandPenalty(i);
-        if(dPenalty[i] == -1){
-            toAdd += "X ";
-        }
-        else toAdd += ` ${dPenalty[i]} `;
-
-        if(dPenalty[i]>maxPen){
-            maxPen = dPenalty[i];
-            prevAlloc = curAllo;
-            val = i; wt = 'd';
-        }
-        else if(dPenalty[i] == maxPen){
-            if(curAllo > prevAlloc){
-                maxPen = dPenalty[i];
-                prevAlloc = curAllo;
-                val = i; wt = 'd';
-            }
-        }
-    }
-    toAdd += "</h4>";
-
-    toAdd += `<h4>Max Penalty is: ${wt}${maxPen}</h4>`;
-
-    ansEl.innerHTML += toAdd;
-    pair = [wt, val];
-    return pair;
+function moveTo(index) {
+    stop();
+    goTo(index);
 }
 
-function VAB(){
-    while(rowAvil > 1 && colAvil>1){
-        sPenalty=[];
-        dPenalty=[];
-        penInfo = getPenalty();
-        wh = penInfo[0];
-        pos = penInfo[1];
+// --------------------------------- Events ---------------------------------
 
-        if(wh == 'd'){
-            r = getColMinima(pos);
-            operation(r, pos);
-            display();   
-        }
-        else if(wh == 's'){
-            c = getRowMinima(pos);
-            operation(pos, c);
-            display(); 
-        } 
-    }
-    leastCostMethod();
+$("problemForm").addEventListener("submit", solveAll);
+$("inputTable").addEventListener("input", (e) => {
+    e.target.removeAttribute("aria-invalid");
+    problemChanged();
+});
+$("inputTable").addEventListener("paste", pasteBlock);
+$("inputTable").addEventListener("keydown", (e) => {
+    const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!by) return;
+    const [, r, c] = e.target.id.split("-").map(Number);
+    const next = $(inputId(r + by, c));
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+    next.select();
+});
+document.querySelectorAll("[data-size]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const input = $(button.dataset.size);
+        const size = (Number(input.value) || 1) + Number(button.dataset.by);
+        input.value = Math.min(MAX_SIZE, Math.max(1, size));
+        resize();
+    });
+});
+$("rowInp").addEventListener("change", resize);
+$("colInp").addEventListener("change", resize);
+$("exampleBtn").addEventListener("click", loadExample);
+$("clearBtn").addEventListener("click", () => {
+    drawInputs(() => "");
+    problemChanged();
+});
+$("methods").addEventListener("click", (e) => {
+    const button = e.target.closest(".method");
+    if (button) selectMethod(button.dataset.id);
+});
+$("backBtn").addEventListener("click", () => moveTo(frame - 1));
+$("nextBtn").addEventListener("click", () => moveTo(frame + 1));
+$("playBtn").addEventListener("click", togglePlay);
+$("scrub").addEventListener("input", (e) => moveTo(Number(e.target.value)));
 
-}
-
-function showAnswer(){
-    toAdd='';
-    allocEl.innerHTML += `<h2>Allocations: </h2>`;
-    toAdd += `<h4>`;
-    for(i=0; i<allocationVec.length; i++){
-        pos = allocationVec[i][0];
-        allo = allocationVec[i][1];
-             
-        toAdd += ` X(${pos[0]+1}, ${pos[1]+1}): ${allo} &emsp;`;
-        if((i+1)%3 == 0) toAdd += `</h4> <h4>`;
-    }
-    toAdd += `</h4>`;
-    allocEl.innerHTML += toAdd;
-
-    allocEl.innerHTML += `<h2>The final answer we get is ${ans}</h2>`;
-    ansTextEl.innerHTML += `${ans}`;
-    scrollDownEl.innerHTML += `<h3>Scroll down for detailed steps</h3>`;
-    toAdd="";
-    delete toAdd;
-}
+drawInputs(() => "");
